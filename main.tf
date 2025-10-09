@@ -1,53 +1,50 @@
-locals {
-  project = "csye6225"
-}
-
 # -------------------------------------------------------------------
 # Create 3 Public Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "public" {
+  # Map AZ name -> CIDR using index
   for_each = {
-    a = var.public_subnet_cidrs[0]
-    b = var.public_subnet_cidrs[1]
-    c = var.public_subnet_cidrs[2]
+    for idx, cidr in var.public_subnet_cidrs : local.azs[idx] => cidr
   }
 
   vpc_id                  = aws_vpc.csye6225.id
   cidr_block              = each.value
-  availability_zone       = "${var.aws_region}${each.key}"
+  availability_zone       = each.key
   map_public_ip_on_launch = true
 
   tags = {
-    Name        = "public-subnet-${each.key}-${var.name_suffix}"
-    project     = local.project
+    # Turns "us-east-1a" into "a" for display only
+    Name        = "public-subnet-${replace(each.key, var.aws_region, "")}-${var.name_suffix}"
+    project     = var.project
     environment = var.environment
     owner       = var.owner
     type        = "public"
   }
 }
 
+
 # -------------------------------------------------------------------
 # Create 3 Private Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "private" {
+  # Map AZ name -> CIDR using index
   for_each = {
-    a = var.private_subnet_cidrs[0]
-    b = var.private_subnet_cidrs[1]
-    c = var.private_subnet_cidrs[2]
+    for idx, cidr in var.private_subnet_cidrs : local.azs[idx] => cidr
   }
 
   vpc_id            = aws_vpc.csye6225.id
   cidr_block        = each.value
-  availability_zone = "${var.aws_region}${each.key}"
+  availability_zone = each.key
 
   tags = {
-    Name        = "private-subnet-${each.key}-${var.name_suffix}"
-    project     = local.project
+    Name        = "private-subnet-${replace(each.key, var.aws_region, "")}-${var.name_suffix}"
+    project     = var.project
     environment = var.environment
     owner       = var.owner
     type        = "private"
   }
 }
+
 
 # -------------------------------------------------------------------
 # Internet Gateway
@@ -57,7 +54,7 @@ resource "aws_internet_gateway" "igw" {
 
   tags = {
     Name        = "igw-${var.name_suffix}"
-    project     = local.project
+    project     = var.project
     environment = var.environment
     owner       = var.owner
   }
@@ -71,7 +68,7 @@ resource "aws_route_table" "public" {
 
   tags = {
     Name        = "public-rt-${var.name_suffix}"
-    project     = local.project
+    project     = var.project
     environment = var.environment
     owner       = var.owner
     type        = "public"
@@ -99,7 +96,7 @@ resource "aws_route_table" "private" {
 
   tags = {
     Name        = "private-rt-${var.name_suffix}"
-    project     = local.project
+    project     = var.project
     environment = var.environment
     owner       = var.owner
     type        = "private"

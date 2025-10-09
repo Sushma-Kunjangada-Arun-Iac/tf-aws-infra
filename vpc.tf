@@ -5,7 +5,7 @@ resource "aws_vpc" "csye6225" {
 
   tags = {
     Name        = "csye6225-vpc-${var.name_suffix}"
-    project     = local.project
+    project     = var.project
     environment = var.environment
     owner       = var.owner
   }
