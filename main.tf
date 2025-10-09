@@ -3,7 +3,7 @@ locals {
 }
 
 # -------------------------------------------------------------------
-# Create 3 Public Subnets (1 per AZ)
+# Create 3 Public Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "public" {
   for_each = {
@@ -27,7 +27,7 @@ resource "aws_subnet" "public" {
 }
 
 # -------------------------------------------------------------------
-# Create 3 Private Subnets (1 per AZ)
+# Create 3 Private Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "private" {
   for_each = {
@@ -50,7 +50,7 @@ resource "aws_subnet" "private" {
 }
 
 # -------------------------------------------------------------------
-# Internet Gateway (for public internet access)
+# Internet Gateway
 # -------------------------------------------------------------------
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.csye6225.id
@@ -92,7 +92,7 @@ resource "aws_route_table_association" "public_assoc" {
 }
 
 # -------------------------------------------------------------------
-# Private Route Table (no default internet route)
+# Private Route Table
 # -------------------------------------------------------------------
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.csye6225.id
