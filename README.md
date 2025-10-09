@@ -36,6 +36,7 @@ These commands check the configuration format and syntax before deployment:
 terraform fmt -recursive
 AWS_PROFILE=dev terraform init
 AWS_PROFILE=dev terraform validate
+AWS_PROFILE=dev terraform plan
 
 2. # Plan Infrastructure (Preview)
 Generate a plan to review what Terraform will create:

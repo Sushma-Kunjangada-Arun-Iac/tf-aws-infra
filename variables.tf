@@ -32,3 +32,8 @@ variable "owner" {
   description = "Owner or creator name"
   type        = string
 }
+
+variable "project" {
+  description = "Project tag/name"
+  type        = string
+}
