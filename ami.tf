@@ -1,7 +1,7 @@
 # Auto-discover the latest AMI shared from DEV (only if ami_id not provided)
 data "aws_ami" "latest_app" {
   count       = var.ami_id == "" ? 1 : 0
-  owners      = [var.dev_account_id]   # AMI lives in DEV; shared to DEMO
+  owners      = [var.dev_account_id] # AMI lives in DEV; shared to DEMO
   most_recent = true
 
   # Match Packer AMI naming pattern, e.g., "webapp-ubuntu24-YYYYMMDDHHMMSS"
