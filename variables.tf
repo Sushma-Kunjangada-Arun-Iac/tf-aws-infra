@@ -61,3 +61,8 @@ variable "key_name" {
   type        = string
   default     = ""
 }
+
+variable "dev_account_id" {
+  description = "AWS Account ID where the AMI was built (DEV account)"
+  type        = string
+}
