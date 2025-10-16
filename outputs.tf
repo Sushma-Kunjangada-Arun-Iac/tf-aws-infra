@@ -32,3 +32,23 @@ output "private_route_table_id" {
   description = "Private route table ID"
   value       = aws_route_table.private.id
 }
+
+output "app_instance_id" {
+  description = "EC2 instance ID"
+  value       = aws_instance.app.id
+}
+
+output "app_public_ip" {
+  description = "EC2 public IP"
+  value       = aws_instance.app.public_ip
+}
+
+output "app_public_dns" {
+  description = "EC2 public DNS"
+  value       = aws_instance.app.public_dns
+}
+
+output "app_sg_id" {
+  description = "App Security Group ID"
+  value       = aws_security_group.app_sg.id
+}

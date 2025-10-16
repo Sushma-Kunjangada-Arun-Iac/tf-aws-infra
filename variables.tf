@@ -37,3 +37,27 @@ variable "project" {
   description = "Project tag/name"
   type        = string
 }
+
+variable "app_name" {
+  description = "Application name (must match Packer tag App)"
+  type        = string
+}
+
+variable "app_port" {
+  description = "Port the app listens on"
+  type        = number
+}
+
+# Optional: pass AMI ID explicitly. If empty, we'll auto-discover by tags.
+variable "ami_id" {
+  description = "Custom AMI to launch (leave empty to auto-discover latest)"
+  type        = string
+  default     = ""
+}
+
+# Optional: SSH key pair name (needed if you plan to SSH to demo DB rows)
+variable "key_name" {
+  description = "EC2 key pair name for SSH; leave empty to skip"
+  type        = string
+  default     = ""
+}
