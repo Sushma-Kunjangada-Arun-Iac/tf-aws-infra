@@ -1,20 +1,23 @@
 # -------------------------------------------------------------------
-# Create 3 Public Subnets
+# Create Public Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "public" {
-  # Map AZ name -> CIDR using index
+  # Key by index so keys stay unique even when 2 subnets land in same AZ
   for_each = {
-    for idx, cidr in var.public_subnet_cidrs : local.azs[idx] => cidr
+    for idx, cidr in var.public_subnet_cidrs :
+    tostring(idx) => {
+      cidr = cidr
+      az   = local.azs[idx % length(local.azs)] # round-robin across AZs
+    }
   }
 
   vpc_id                  = aws_vpc.csye6225.id
-  cidr_block              = each.value
-  availability_zone       = each.key
+  cidr_block              = each.value.cidr
+  availability_zone       = each.value.az
   map_public_ip_on_launch = true
 
   tags = {
-    # Turns "us-east-1a" into "a" for display only
-    Name        = "public-subnet-${replace(each.key, var.aws_region, "")}-${var.name_suffix}"
+    Name        = "public-subnet-${each.key}-${var.name_suffix}"
     project     = var.project
     environment = var.environment
     owner       = var.owner
@@ -24,20 +27,23 @@ resource "aws_subnet" "public" {
 
 
 # -------------------------------------------------------------------
-# Create 3 Private Subnets
+# Create Private Subnets
 # -------------------------------------------------------------------
 resource "aws_subnet" "private" {
-  # Map AZ name -> CIDR using index
   for_each = {
-    for idx, cidr in var.private_subnet_cidrs : local.azs[idx] => cidr
+    for idx, cidr in var.private_subnet_cidrs :
+    tostring(idx) => {
+      cidr = cidr
+      az   = local.azs[idx % length(local.azs)] # same round-robin
+    }
   }
 
   vpc_id            = aws_vpc.csye6225.id
-  cidr_block        = each.value
-  availability_zone = each.key
+  cidr_block        = each.value.cidr
+  availability_zone = each.value.az
 
   tags = {
-    Name        = "private-subnet-${replace(each.key, var.aws_region, "")}-${var.name_suffix}"
+    Name        = "private-subnet-${each.key}-${var.name_suffix}"
     project     = var.project
     environment = var.environment
     owner       = var.owner

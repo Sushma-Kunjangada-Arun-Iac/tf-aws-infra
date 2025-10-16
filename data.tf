@@ -3,6 +3,5 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  # Take the first 3 AZs available to THIS account in THIS region
-  azs = slice(data.aws_availability_zones.available.names, 0, 3)
+  azs = data.aws_availability_zones.available.names
 }

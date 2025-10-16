@@ -29,29 +29,32 @@ Before running any Terraform commands, make sure you have:
 You can verify profiles using:
 aws configure list-profiles
 
+aws configure --profile demo  
+
+aws sts get-caller-identity --profile demo
+
 ## Commands
 1. # Format and Validate (Local)
 These commands check the configuration format and syntax before deployment:
 
+AWS_PROFILE=dev terraform init -reconfigure
+
 terraform fmt -recursive
-AWS_PROFILE=dev terraform init
-AWS_PROFILE=dev terraform validate
-AWS_PROFILE=dev terraform plan
 
-2. # Plan Infrastructure (Preview)
-Generate a plan to review what Terraform will create:
+AWS_PROFILE=demo terraform validate
 
-AWS_PROFILE=demo terraform plan
+terraform workspace new <>
 
-3. # Apply Infrastructure (Create Resources)
-Deploy the networking setup to the demo AWS account:
+AWS_PROFILE=demo terraform plan   -var-file="<>"
 
-AWS_PROFILE=demo terraform apply
+AWS_PROFILE=demo terraform apply  -var-file="<>"
 
-4. # Destroy Infrastructure (Clean Up)
-Remove all created AWS resources:
+AWS_PROFILE=demo terraform output
 
-AWS_PROFILE=demo terraform destroy
+terraform workspace select <>
+
+AWS_PROFILE=demo terraform destroy -var-file="<>"
+
 
 ## Continuous Integration (CI)
 This repository includes a GitHub Actions workflow (.github/workflows/terraform-ci.yml) that runs automatically on every pull request.
