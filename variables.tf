@@ -1,13 +1,30 @@
+# ---------------- Core ----------------
 variable "aws_region" {
   description = "AWS region to deploy resources in"
   type        = string
 }
 
 variable "name_suffix" {
-  description = "Unique suffix"
+  description = "Unique suffix to distinguish resources (e.g., us-east-002)"
   type        = string
 }
 
+variable "environment" {
+  description = "Deployment environment name (e.g., dev, demo, prod)"
+  type        = string
+}
+
+variable "owner" {
+  description = "Owner or creator name (for tagging)"
+  type        = string
+}
+
+variable "project" {
+  description = "Project tag/name"
+  type        = string
+}
+
+# ---------------- Networking ----------------
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
@@ -23,21 +40,7 @@ variable "private_subnet_cidrs" {
   type        = list(string)
 }
 
-variable "environment" {
-  description = "Deployment environment name"
-  type        = string
-}
-
-variable "owner" {
-  description = "Owner or creator name"
-  type        = string
-}
-
-variable "project" {
-  description = "Project tag/name"
-  type        = string
-}
-
+# ---------------- App/AMI ----------------
 variable "app_name" {
   description = "Application name (must match Packer tag App)"
   type        = string
@@ -48,14 +51,14 @@ variable "app_port" {
   type        = number
 }
 
-# Optional: pass AMI ID explicitly. If empty, we'll auto-discover by tags.
+# Pass AMI explicitly or auto-discover latest by tags if empty
 variable "ami_id" {
   description = "Custom AMI to launch (leave empty to auto-discover latest)"
   type        = string
   default     = ""
 }
 
-# Optional: SSH key pair name (needed if you plan to SSH to demo DB rows)
+# Optional: SSH key pair name (needed if you plan to SSH)
 variable "key_name" {
   description = "EC2 key pair name for SSH; leave empty to skip"
   type        = string
@@ -67,11 +70,16 @@ variable "dev_account_id" {
   type        = string
 }
 
-# ---------- DB config for /etc/webapp.env ----------
+# ---------------- Database (for /etc/webapp.env) ----------------
 variable "db_engine" {
   description = "Database engine string (mysql, mariadb, postgres)"
   type        = string
   default     = "mysql"
+}
+
+variable "db_host" {
+  description = "Database endpoint/host (e.g., RDS endpoint)"
+  type        = string
 }
 
 variable "db_port" {
@@ -89,9 +97,14 @@ variable "db_user" {
   type        = string
 }
 
-# Only add this one if you do NOT use random_password.dbpass
 variable "db_password" {
   description = "Database password (sensitive)"
   type        = string
   sensitive   = true
+}
+
+# ---------------- IAM (for images S3 policy attachment) ----------------
+variable "ec2_role_name" {
+  description = "Existing EC2 IAM role name to attach the images S3 policy to"
+  type        = string
 }

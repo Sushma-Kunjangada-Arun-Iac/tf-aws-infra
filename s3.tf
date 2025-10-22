@@ -35,9 +35,3 @@ resource "aws_s3_bucket_versioning" "images" {
   bucket = aws_s3_bucket.images.id
   versioning_configuration { status = "Enabled" }
 }
-
-# ---------- 6. Output bucket name for user-data/env file ----------
-output "s3_bucket_name" {
-  description = "UUID S3 bucket for product images"
-  value       = aws_s3_bucket.images.bucket
-}

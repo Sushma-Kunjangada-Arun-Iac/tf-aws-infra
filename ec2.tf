@@ -6,21 +6,22 @@ locals {
 
 locals {
   webapp_env = {
-    # --- DB (rename these if your resource/var names differ) ---
+    # --- DB (all from vars or module outputs) ---
     DB_ENGINE   = var.db_engine
-    DB_HOST     = aws_db_instance.main.address # <— change if your RDS resource has a different name
+    DB_HOST     = var.db_host # ← use a variable
     DB_PORT     = var.db_port
     DB_NAME     = var.db_name
     DB_USER     = var.db_user
-    DB_PASSWORD = random_password.dbpass.result # <— change if you store this differently
+    DB_PASSWORD = var.db_password # ← use a variable
 
     # --- Images/S3 ---
     AWS_REGION   = var.aws_region
-    S3_BUCKET    = aws_s3_bucket.images.bucket # from s3.tf
+    S3_BUCKET    = aws_s3_bucket.images.bucket
     S3_PREFIX    = "users"
     MAX_IMAGE_MB = "10"
   }
 }
+
 
 resource "aws_instance" "app" {
   ami                         = local.selected_ami_id

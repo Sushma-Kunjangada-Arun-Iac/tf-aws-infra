@@ -28,8 +28,12 @@ resource "aws_iam_policy" "images_policy" {
   policy = data.aws_iam_policy_document.images_policy_doc.json
 }
 
-# ⬇️ CHANGE the role reference if your EC2 role has a different resource name
+data "aws_iam_role" "ec2_role" {
+  name = var.ec2_role_name
+}
+
 resource "aws_iam_role_policy_attachment" "ec2_attach_images_policy" {
-  role       = aws_iam_role.ec2_role.name
+  role       = data.aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.images_policy.arn
 }
+
