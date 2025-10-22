@@ -4,7 +4,7 @@ resource "random_uuid" "images" {}
 # ---------- 2. Main S3 bucket resource ----------
 resource "aws_s3_bucket" "images" {
   bucket        = random_uuid.images.result
-  force_destroy = true   # allow Terraform destroy even if objects exist
+  force_destroy = true # allow Terraform destroy even if objects exist
 }
 
 # ---------- 3. Enable default AES256 encryption ----------
