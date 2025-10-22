@@ -37,3 +37,8 @@ output "public_ip" {
 output "healthz_url" {
   value = "http://${aws_instance.app.public_ip}:${var.app_port}/healthz"
 }
+
+output "s3_bucket_name" {
+  description = "UUID S3 bucket for product images"
+  value       = aws_s3_bucket.images.bucket
+}

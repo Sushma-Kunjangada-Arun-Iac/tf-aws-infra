@@ -4,6 +4,24 @@ locals {
   first_public_subnet_id    = local.public_subnet_ids_ordered[0]
 }
 
+locals {
+  webapp_env = {
+    # --- DB (rename these if your resource/var names differ) ---
+    DB_ENGINE    = var.db_engine
+    DB_HOST      = aws_db_instance.main.address         # <— change if your RDS resource has a different name
+    DB_PORT      = var.db_port
+    DB_NAME      = var.db_name
+    DB_USER      = var.db_user
+    DB_PASSWORD  = random_password.dbpass.result        # <— change if you store this differently
+
+    # --- Images/S3 ---
+    AWS_REGION   = var.aws_region
+    S3_BUCKET    = aws_s3_bucket.images.bucket          # from s3.tf
+    S3_PREFIX    = "users"
+    MAX_IMAGE_MB = "10"
+  }
+}
+
 resource "aws_instance" "app" {
   ami                         = local.selected_ami_id
   instance_type               = "t3.micro"
@@ -21,6 +39,37 @@ resource "aws_instance" "app" {
 
   # Do NOT protect against termination
   disable_api_termination = false
+
+  user_data = <<-EOF
+    #!/bin/bash
+    set -Eeuo pipefail
+
+    tmpfile=$(mktemp)
+    cat >"$tmpfile" <<ENVEOF
+    # --- DB ---
+    DB_ENGINE=${local.webapp_env.DB_ENGINE}
+    DB_HOST=${local.webapp_env.DB_HOST}
+    DB_PORT=${local.webapp_env.DB_PORT}
+    DB_NAME=${local.webapp_env.DB_NAME}
+    DB_USER=${local.webapp_env.DB_USER}
+    DB_PASSWORD=${local.webapp_env.DB_PASSWORD}
+
+    # --- Images/S3 ---
+    AWS_REGION=${local.webapp_env.AWS_REGION}
+    S3_BUCKET=${local.webapp_env.S3_BUCKET}
+    S3_PREFIX=${local.webapp_env.S3_PREFIX}
+    MAX_IMAGE_MB=${local.webapp_env.MAX_IMAGE_MB}
+    ENVEOF
+
+    install -o root -g root -m 0640 "$tmpfile" /etc/webapp.env
+    rm -f "$tmpfile"
+
+    # If the service already exists in the AMI, pick it up
+    if systemctl is-enabled webapp.service >/dev/null 2>&1; then
+      systemctl daemon-reload || true
+      systemctl restart webapp || true
+    fi
+  EOF
 
   tags = {
     Name        = "${var.app_name}-${var.name_suffix}"

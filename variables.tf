@@ -66,3 +66,32 @@ variable "dev_account_id" {
   description = "AWS Account ID where the AMI was built (DEV account)"
   type        = string
 }
+
+# ---------- DB config for /etc/webapp.env ----------
+variable "db_engine" {
+  description = "Database engine string (mysql, mariadb, postgres)"
+  type        = string
+  default     = "mysql"
+}
+
+variable "db_port" {
+  description = "Database port number"
+  type        = number
+}
+
+variable "db_name" {
+  description = "Database name"
+  type        = string
+}
+
+variable "db_user" {
+  description = "Database username"
+  type        = string
+}
+
+# Only add this one if you do NOT use random_password.dbpass
+variable "db_password" {
+  description = "Database password (sensitive)"
+  type        = string
+  sensitive   = true
+}
