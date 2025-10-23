@@ -1,3 +1,4 @@
+# ec2.tf
 # Choose the first public subnet deterministically
 locals {
   public_subnet_ids_ordered = sort([for s in aws_subnet.public : s.id])
@@ -8,10 +9,10 @@ locals {
   webapp_env = {
     # --- DB (all from vars or module outputs) ---
     DB_ENGINE   = var.db_engine
-    DB_HOST     = var.db_host # ← use a variable
+    DB_HOST     = aws_db_instance.main.address # << use live RDS endpoint
     DB_PORT     = var.db_port
-    DB_NAME     = var.db_name
-    DB_USER     = var.db_user
+    DB_NAME     = "csye6225" # per rubric
+    DB_USER     = "csye6225"
     DB_PASSWORD = var.db_password # ← use a variable
 
     # --- Images/S3 ---
@@ -22,7 +23,6 @@ locals {
   }
 }
 
-
 resource "aws_instance" "app" {
   ami                         = local.selected_ami_id
   instance_type               = "t3.micro"
@@ -30,6 +30,8 @@ resource "aws_instance" "app" {
   vpc_security_group_ids      = [aws_security_group.app_sg.id]
   associate_public_ip_address = true
   key_name                    = var.key_name != "" ? var.key_name : null
+
+  iam_instance_profile = aws_iam_instance_profile.webapp.name
 
   # Root volume spec per rubric
   root_block_device {
@@ -81,6 +83,9 @@ resource "aws_instance" "app" {
   }
 
   depends_on = [
-    aws_route_table_association.public_assoc
+    aws_route_table_association.public_assoc,
+    aws_db_instance.main,
+    aws_iam_instance_profile.webapp
   ]
 }
+

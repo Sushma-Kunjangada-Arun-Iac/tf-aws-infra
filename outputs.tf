@@ -1,3 +1,4 @@
+# outputs.tf
 output "vpc_id" {
   value = aws_vpc.csye6225.id
 }
@@ -42,3 +43,13 @@ output "s3_bucket_name" {
   description = "UUID S3 bucket for product images"
   value       = aws_s3_bucket.images.bucket
 }
+
+output "rds_endpoint" {
+  description = "RDS hostname"
+  value       = aws_db_instance.main.address
+}
+
+output "rds_port" {
+  value = aws_db_instance.main.port
+}
+

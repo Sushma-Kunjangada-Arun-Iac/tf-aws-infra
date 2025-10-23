@@ -1,3 +1,4 @@
+# security_group.tf
 resource "aws_security_group" "app_sg" {
   name        = "${var.app_name}-${var.name_suffix}-sg"
   description = "App SG for ${var.app_name}"
@@ -52,3 +53,4 @@ resource "aws_security_group" "app_sg" {
     component   = "application-sg"
   }
 }
+

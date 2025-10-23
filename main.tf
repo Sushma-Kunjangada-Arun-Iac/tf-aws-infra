@@ -1,3 +1,4 @@
+# main.tf
 # -------------------------------------------------------------------
 # Create Public Subnets
 # -------------------------------------------------------------------
@@ -115,3 +116,4 @@ resource "aws_route_table_association" "private_assoc" {
   subnet_id      = each.value.id
   route_table_id = aws_route_table.private.id
 }
+

@@ -1,3 +1,4 @@
+# data.tf
 data "aws_availability_zones" "available" {
   state = "available"
 }
@@ -5,3 +6,4 @@ data "aws_availability_zones" "available" {
 locals {
   azs = data.aws_availability_zones.available.names
 }
+
