@@ -1,3 +1,4 @@
+# vpc.tf
 resource "aws_vpc" "csye6225" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -10,3 +11,4 @@ resource "aws_vpc" "csye6225" {
     owner       = var.owner
   }
 }
+

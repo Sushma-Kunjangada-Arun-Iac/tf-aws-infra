@@ -1,3 +1,4 @@
+# ami.tf
 # Auto-discover the latest AMI shared from DEV (only if ami_id not provided)
 data "aws_ami" "latest_app" {
   count       = var.ami_id == "" ? 1 : 0
@@ -27,3 +28,4 @@ data "aws_ami" "latest_app" {
 locals {
   selected_ami_id = var.ami_id != "" ? var.ami_id : data.aws_ami.latest_app[0].id
 }
+
