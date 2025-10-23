@@ -1,11 +1,12 @@
 # variables.tf
+# ---------------- Core ----------------
 variable "aws_region" {
   description = "AWS region to deploy resources in"
   type        = string
 }
 
 variable "name_suffix" {
-  description = "Unique suffix to distinguish resources (e.g., us-east-002)"
+  description = "Unique suffix to distinguish resources"
   type        = string
 }
 
@@ -51,13 +52,11 @@ variable "app_port" {
   type        = number
 }
 
-# Pass AMI explicitly or auto-discover latest by tags if empty
 variable "ami_id" {
   description = "Custom AMI to launch (leave empty to auto-discover latest)"
   type        = string
 }
 
-# Optional: SSH key pair name (needed if you plan to SSH)
 variable "key_name" {
   description = "EC2 key pair name for SSH; leave empty to skip"
   type        = string
@@ -68,7 +67,7 @@ variable "dev_account_id" {
   type        = string
 }
 
-# ---------------- Database (for /etc/webapp.env) ----------------
+# ---------------- Database ----------------
 variable "db_engine" {
   description = "Database engine string (mysql, mariadb, postgres)"
   type        = string
@@ -85,4 +84,3 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
-
