@@ -7,15 +7,13 @@ locals {
 
 locals {
   webapp_env = {
-    # --- DB (all from vars or module outputs) ---
     DB_ENGINE   = var.db_engine
-    DB_HOST     = aws_db_instance.main.address # << use live RDS endpoint
+    DB_HOST     = aws_db_instance.main.address
     DB_PORT     = var.db_port
-    DB_NAME     = "csye6225" # per rubric
+    DB_NAME     = "csye6225"
     DB_USER     = "csye6225"
-    DB_PASSWORD = var.db_password # ← use a variable
+    DB_PASSWORD = var.db_password
 
-    # --- Images/S3 ---
     AWS_REGION   = var.aws_region
     S3_BUCKET    = aws_s3_bucket.images.bucket
     S3_PREFIX    = "users"
@@ -30,17 +28,14 @@ resource "aws_instance" "app" {
   vpc_security_group_ids      = [aws_security_group.app_sg.id]
   associate_public_ip_address = true
   key_name                    = var.key_name != "" ? var.key_name : null
+  iam_instance_profile        = aws_iam_instance_profile.webapp.name
 
-  iam_instance_profile = aws_iam_instance_profile.webapp.name
-
-  # Root volume spec per rubric
   root_block_device {
     volume_size           = 25
     volume_type           = "gp2"
     delete_on_termination = true
   }
 
-  # Do NOT protect against termination
   disable_api_termination = false
 
   user_data = <<-EOF
@@ -49,7 +44,6 @@ resource "aws_instance" "app" {
 
     tmpfile=$(mktemp)
     cat >"$tmpfile" <<ENVEOF
-    # --- DB ---
     DB_ENGINE=${local.webapp_env.DB_ENGINE}
     DB_HOST=${local.webapp_env.DB_HOST}
     DB_PORT=${local.webapp_env.DB_PORT}
@@ -57,7 +51,6 @@ resource "aws_instance" "app" {
     DB_USER=${local.webapp_env.DB_USER}
     DB_PASSWORD=${local.webapp_env.DB_PASSWORD}
 
-    # --- Images/S3 ---
     AWS_REGION=${local.webapp_env.AWS_REGION}
     S3_BUCKET=${local.webapp_env.S3_BUCKET}
     S3_PREFIX=${local.webapp_env.S3_PREFIX}
@@ -67,7 +60,6 @@ resource "aws_instance" "app" {
     install -o root -g root -m 0640 "$tmpfile" /etc/webapp.env
     rm -f "$tmpfile"
 
-    # If the service already exists in the AMI, pick it up
     if systemctl is-enabled webapp.service >/dev/null 2>&1; then
       systemctl daemon-reload || true
       systemctl restart webapp || true
@@ -88,4 +80,3 @@ resource "aws_instance" "app" {
     aws_iam_instance_profile.webapp
   ]
 }
-
