@@ -38,7 +38,7 @@ resource "aws_instance" "app" {
 
   disable_api_termination = false
 
-    user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -Eeuo pipefail
     echo "[user_data] Starting user_data execution..." >> /var/log/user-data.log
