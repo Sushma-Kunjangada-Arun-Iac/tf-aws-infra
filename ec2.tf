@@ -41,6 +41,7 @@ resource "aws_instance" "app" {
   user_data = <<-EOF
     #!/bin/bash
     set -Eeuo pipefail
+    echo "[user_data] Starting user_data execution..." >> /var/log/user-data.log
 
     tmpfile=$(mktemp)
     cat >"$tmpfile" <<ENVEOF
@@ -57,13 +58,26 @@ resource "aws_instance" "app" {
     MAX_IMAGE_MB=${local.webapp_env.MAX_IMAGE_MB}
     ENVEOF
 
+    echo "[user_data] Installing /etc/webapp.env..." >> /var/log/user-data.log
     install -o root -g root -m 0640 "$tmpfile" /etc/webapp.env
     rm -f "$tmpfile"
 
+    # Wait for systemd to be ready
+    for i in {1..10}; do
+      if systemctl list-units --type=service | grep -q webapp.service; then break; fi
+      echo "[user_data] Waiting for systemd webapp.service to register ($i/10)..." >> /var/log/user-data.log
+      sleep 3
+    done
+
     if systemctl is-enabled webapp.service >/dev/null 2>&1; then
+      echo "[user_data] Reloading and restarting webapp..." >> /var/log/user-data.log
       systemctl daemon-reload || true
       systemctl restart webapp || true
+    else
+      echo "[user_data] webapp.service not enabled; skipping restart." >> /var/log/user-data.log
     fi
+
+    echo "[user_data] Done." >> /var/log/user-data.log
   EOF
 
   tags = {
