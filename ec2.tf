@@ -56,6 +56,7 @@ resource "aws_instance" "app" {
     S3_BUCKET=${local.webapp_env.S3_BUCKET}
     S3_PREFIX=${local.webapp_env.S3_PREFIX}
     MAX_IMAGE_MB=${local.webapp_env.MAX_IMAGE_MB}
+    APP_PORT=${var.app_port}
     ENVEOF
 
     echo "[user_data] Installing /etc/webapp.env..." >> /var/log/user-data.log
