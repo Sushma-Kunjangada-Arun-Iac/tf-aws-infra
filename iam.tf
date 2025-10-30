@@ -1,6 +1,11 @@
-# -------------------------------------------------
+#iam.tf
+# ============================================================
+# IAM CONFIGURATION FOR WEBAPP EC2 INSTANCE
+# ============================================================
+
+# ------------------------------------------------------------
 # EC2 Assume Role Trust Policy
-# -------------------------------------------------
+# ------------------------------------------------------------
 data "aws_iam_policy_document" "ec2_trust" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -11,9 +16,9 @@ data "aws_iam_policy_document" "ec2_trust" {
   }
 }
 
-# -------------------------------------------------
+# ------------------------------------------------------------
 # IAM Role for EC2 Instance
-# -------------------------------------------------
+# ------------------------------------------------------------
 resource "aws_iam_role" "webapp" {
   name               = "webapp-ec2-role-${var.environment}-${random_id.suffix.hex}"
   assume_role_policy = data.aws_iam_policy_document.ec2_trust.json
@@ -24,17 +29,17 @@ resource "aws_iam_role" "webapp" {
   }
 }
 
-# -------------------------------------------------
+# ------------------------------------------------------------
 # Instance Profile Wrapping the Role
-# -------------------------------------------------
+# ------------------------------------------------------------
 resource "aws_iam_instance_profile" "webapp" {
   name = "webapp-ec2-instance-profile-${var.environment}-${random_id.suffix.hex}"
   role = aws_iam_role.webapp.name
 }
 
-# -------------------------------------------------
+# ------------------------------------------------------------
 # S3 Access Policy for the Images Bucket
-# -------------------------------------------------
+# ------------------------------------------------------------
 data "aws_iam_policy_document" "images_policy_doc" {
   statement {
     sid       = "ListImagesBucket"
@@ -66,25 +71,54 @@ resource "aws_iam_policy" "images_policy" {
   }
 }
 
-# -------------------------------------------------
 # Attach S3 Policy to EC2 Role
-# -------------------------------------------------
 resource "aws_iam_role_policy_attachment" "webapp_images" {
   role       = aws_iam_role.webapp.name
   policy_arn = aws_iam_policy.images_policy.arn
 }
 
-# -------------------------------------------------
-# Attach SSM Core Policy (optional, for session manager)
-# -------------------------------------------------
+# ------------------------------------------------------------
+# Attach SSM Core Policy (for Session Manager access)
+# ------------------------------------------------------------
 resource "aws_iam_role_policy_attachment" "webapp_ssm" {
   role       = aws_iam_role.webapp.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# -------------------------------------------------
-# Random ID Suffix to Ensure Unique Names Across Environments
-# -------------------------------------------------
+# ------------------------------------------------------------
+# IAM Policy for CloudWatch Agent
+# ------------------------------------------------------------
+resource "aws_iam_policy" "cloudwatch_agent_policy" {
+  name        = "${var.app_name}-cloudwatch-agent-policy"
+  description = "Allows CloudWatch agent to publish metrics and logs for ${var.app_name}"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:PutMetricData",
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "logs:DescribeLogStreams"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# Attach CloudWatch Agent Policy to EC2 Role
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent_attach" {
+  role       = aws_iam_role.webapp.name
+  policy_arn = aws_iam_policy.cloudwatch_agent_policy.arn
+}
+
+# ------------------------------------------------------------
+# Random ID for Unique Resource Names Across Environments
+# ------------------------------------------------------------
 resource "random_id" "suffix" {
   byte_length = 3
 }

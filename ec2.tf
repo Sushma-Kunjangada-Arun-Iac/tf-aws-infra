@@ -1,10 +1,15 @@
 # ec2.tf
+# ==================================================
+# EC2 Instance Configuration for Webapp Deployment
+# ==================================================
+
 # Choose the first public subnet deterministically
 locals {
   public_subnet_ids_ordered = sort([for s in aws_subnet.public : s.id])
   first_public_subnet_id    = local.public_subnet_ids_ordered[0]
 }
 
+# Environment variables for webapp
 locals {
   webapp_env = {
     DB_ENGINE   = var.db_engine
@@ -21,6 +26,9 @@ locals {
   }
 }
 
+# ==================================================
+# EC2 Instance Definition
+# ==================================================
 resource "aws_instance" "app" {
   ami                         = local.selected_ami_id
   instance_type               = "t3.micro"
@@ -38,11 +46,15 @@ resource "aws_instance" "app" {
 
   disable_api_termination = false
 
+  # ==================================================
+  # User Data Script (runs at instance launch)
+  # ==================================================
   user_data = <<-EOF
     #!/bin/bash
     set -Eeuo pipefail
     echo "[user_data] Starting user_data execution..." >> /var/log/user-data.log
 
+    # --- Write /etc/webapp.env ---
     tmpfile=$(mktemp)
     cat >"$tmpfile" <<ENVEOF
     DB_ENGINE=${local.webapp_env.DB_ENGINE}
@@ -63,10 +75,66 @@ resource "aws_instance" "app" {
     install -o root -g root -m 0640 "$tmpfile" /etc/webapp.env
     rm -f "$tmpfile"
 
-    # Wait for systemd to be ready
+    # --- Create log directory for webapp ---
+    echo "[user_data] Creating /opt/webapp/logs directory..." >> /var/log/user-data.log
+    mkdir -p /opt/webapp/logs
+    chown csye6225:csye6225 /opt/webapp/logs
+    chmod 775 /opt/webapp/logs
+
+    # --- CloudWatch Agent Configuration ---
+    echo "[user_data] Writing CloudWatch Agent configuration..." >> /var/log/user-data.log
+    cat <<'CWEOF' >/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+    {
+      "agent": {
+        "metrics_collection_interval": 60,
+        "run_as_user": "root"
+      },
+      "logs": {
+        "logs_collected": {
+          "files": {
+            "collect_list": [
+              {
+                "file_path": "/opt/webapp/logs/webapp.log",
+                "log_group_name": "webapp-logs",
+                "log_stream_name": "{instance_id}",
+                "timezone": "UTC"
+              }
+            ]
+          }
+        }
+      },
+      "metrics": {
+        "append_dimensions": {
+          "InstanceId": "$${aws:InstanceId}"
+        },
+        "metrics_collected": {
+          "statsd": {
+            "service_address": ":8125",
+            "metrics_collection_interval": 60,
+            "metrics_aggregation_interval": 60
+          },
+          "mem": {
+            "measurement": ["mem_used_percent"],
+            "metrics_collection_interval": 60
+          },
+          "disk": {
+            "measurement": ["used_percent"],
+            "metrics_collection_interval": 60
+          }
+        }
+      }
+    }
+    CWEOF
+
+    # Restart CloudWatch Agent for new config
+    echo "[user_data] Restarting CloudWatch Agent..." >> /var/log/user-data.log
+    systemctl restart amazon-cloudwatch-agent || true
+    echo "[user_data] CloudWatch Agent restarted." >> /var/log/user-data.log
+
+    # --- Wait for and restart webapp service ---
     for i in {1..10}; do
       if systemctl list-units --type=service | grep -q webapp.service; then break; fi
-      echo "[user_data] Waiting for systemd webapp.service to register ($i/10)..." >> /var/log/user-data.log
+      echo "[user_data] Waiting for webapp.service to register ($i/10)..." >> /var/log/user-data.log
       sleep 3
     done
 
@@ -78,9 +146,12 @@ resource "aws_instance" "app" {
       echo "[user_data] webapp.service not enabled; skipping restart." >> /var/log/user-data.log
     fi
 
-    echo "[user_data] Done." >> /var/log/user-data.log
+    echo "[user_data] Completed successfully." >> /var/log/user-data.log
   EOF
 
+  # ==================================================
+  # Tags and Dependencies
+  # ==================================================
   tags = {
     Name        = "${var.app_name}-${var.name_suffix}"
     project     = var.project
