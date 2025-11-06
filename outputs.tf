@@ -1,4 +1,5 @@
 # outputs.tf
+# ---------------- VPC & Networking ----------------
 output "vpc_id" {
   value = aws_vpc.csye6225.id
 }
@@ -23,22 +24,32 @@ output "internet_gateway_id" {
   value = aws_internet_gateway.igw.id
 }
 
+# ---------------- Security Groups ----------------
 output "app_sg_id" {
   value = aws_security_group.app_sg.id
 }
 
-output "instance_id" {
-  value = aws_instance.app.id
+output "lb_sg_id" {
+  value = aws_security_group.lb_sg.id
 }
 
-output "public_ip" {
-  value = aws_instance.app.public_ip
+# ---------------- Application & Infrastructure ----------------
+# EC2 instances are now managed by an Auto Scaling Group.
+# Hence we no longer output individual instance_id or public_ip.
+
+# Load Balancer DNS (public entry point)
+output "alb_dns_name" {
+  description = "DNS name of the Application Load Balancer"
+  value       = aws_lb.webapp.dns_name
 }
 
+# Health check endpoint (use this in Postman or browser)
 output "healthz_url" {
-  value = "http://${aws_instance.app.public_ip}:${var.app_port}/healthz"
+  description = "Public health check endpoint for the web application"
+  value       = "http://${aws_lb.webapp.dns_name}/healthz"
 }
 
+# ---------------- S3 & Database ----------------
 output "s3_bucket_name" {
   description = "UUID S3 bucket for product images"
   value       = aws_s3_bucket.images.bucket
@@ -52,4 +63,3 @@ output "rds_endpoint" {
 output "rds_port" {
   value = aws_db_instance.main.port
 }
-

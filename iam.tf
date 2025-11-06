@@ -1,4 +1,3 @@
-#iam.tf
 # ============================================================
 # IAM CONFIGURATION FOR WEBAPP EC2 INSTANCE
 # ============================================================
@@ -89,7 +88,7 @@ resource "aws_iam_role_policy_attachment" "webapp_ssm" {
 # IAM Policy for CloudWatch Agent
 # ------------------------------------------------------------
 resource "aws_iam_policy" "cloudwatch_agent_policy" {
-  name        = "${var.app_name}-cloudwatch-agent-policy"
+  name        = "${var.app_name}-cloudwatch-agent-policy-v2"
   description = "Allows CloudWatch agent to publish metrics and logs for ${var.app_name}"
 
   policy = jsonencode({
@@ -102,7 +101,10 @@ resource "aws_iam_policy" "cloudwatch_agent_policy" {
           "logs:CreateLogGroup",
           "logs:CreateLogStream",
           "logs:PutLogEvents",
-          "logs:DescribeLogStreams"
+          "logs:DescribeLogStreams",
+          "logs:DescribeLogGroups",
+          "logs:PutRetentionPolicy",
+          "logs:PutSubscriptionFilter"
         ]
         Resource = "*"
       }
@@ -114,6 +116,38 @@ resource "aws_iam_policy" "cloudwatch_agent_policy" {
 resource "aws_iam_role_policy_attachment" "cloudwatch_agent_attach" {
   role       = aws_iam_role.webapp.name
   policy_arn = aws_iam_policy.cloudwatch_agent_policy.arn
+}
+
+# ------------------------------------------------------------
+# Inline IAM Policy: Auto Scaling, ELB Describe, and CloudWatch Alarms
+# ------------------------------------------------------------
+resource "aws_iam_role_policy" "webapp_additional_permissions" {
+  name = "webapp-additional-permissions-${var.environment}-${random_id.suffix.hex}"
+  role = aws_iam_role.webapp.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowDescribeForASGAndELB"
+        Effect = "Allow"
+        Action = [
+          "autoscaling:Describe*",
+          "elasticloadbalancing:Describe*"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudWatchAlarmManagement"
+        Effect = "Allow"
+        Action = [
+          "cloudwatch:PutMetricAlarm",
+          "cloudwatch:DeleteAlarms"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
 }
 
 # ------------------------------------------------------------
