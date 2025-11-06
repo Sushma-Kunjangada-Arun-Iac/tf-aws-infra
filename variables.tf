@@ -84,3 +84,13 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
+
+# ============================================================
+# EC2 Instance and Launch Template Variables
+# ============================================================
+
+variable "instance_type" {
+  description = "EC2 instance type for webapp instances"
+  type        = string
+  default     = "t3.micro"
+}
