@@ -123,7 +123,7 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_agent_attach" {
 # ------------------------------------------------------------
 resource "aws_iam_role_policy" "webapp_additional_permissions" {
   name = "webapp-additional-permissions-${var.environment}-${random_id.suffix.hex}"
-  role = aws_iam_role.webapp.name   
+  role = aws_iam_role.webapp.name
 
   policy = jsonencode({
     Version = "2012-10-17"
