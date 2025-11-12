@@ -7,7 +7,7 @@ resource "aws_db_instance" "main" {
 
   db_name  = "csye6225"
   username = "csye6225"
-  password = var.db_password
+  password = random_password.db_pass.result
   port     = var.db_port
 
   multi_az            = false

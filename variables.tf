@@ -79,11 +79,6 @@ variable "db_port" {
   type        = number
 }
 
-variable "db_password" {
-  description = "Database password (sensitive)"
-  type        = string
-  sensitive   = true
-}
 
 # ============================================================
 # EC2 Instance and Launch Template Variables
