@@ -9,7 +9,7 @@ resource "aws_lb" "webapp" {
   load_balancer_type = "application"
   security_groups    = [aws_security_group.lb_sg.id]
   subnets            = [for s in aws_subnet.public : s.id]
-  ip_address_type    = "ipv4"  
+  ip_address_type    = "ipv4"
 
   enable_deletion_protection = false
 
