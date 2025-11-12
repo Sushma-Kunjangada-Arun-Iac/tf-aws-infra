@@ -11,30 +11,45 @@ resource "aws_security_group" "lb_sg" {
   description = "Allow inbound HTTP/HTTPS for Load Balancer"
   vpc_id      = aws_vpc.csye6225.id
 
-  # HTTP from anywhere
+  # HTTP (IPv4)
   ingress {
-    description = "Allow HTTP"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  # HTTPS from anywhere
+  # HTTP (IPv6)
   ingress {
-    description = "Allow HTTPS"
+    from_port        = 80
+    to_port          = 80
+    protocol         = "tcp"
+    ipv6_cidr_blocks = ["::/0"]
+  }
+
+  # HTTPS (IPv4)
+  ingress {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  # Default egress
+  # HTTPS (IPv6)
+  ingress {
+    from_port        = 443
+    to_port          = 443
+    protocol         = "tcp"
+    ipv6_cidr_blocks = ["::/0"]
+  }
+
+  # Egress for both IPv4 & IPv6
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["0.0.0.0/0"]
+    ipv6_cidr_blocks = ["::/0"]
   }
 
   tags = {
@@ -43,6 +58,7 @@ resource "aws_security_group" "lb_sg" {
     Component   = "load-balancer"
   }
 }
+
 
 # ------------------------------------------------------------
 # Application Security Group (Private)

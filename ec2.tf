@@ -17,7 +17,7 @@ locals {
     DB_PORT     = var.db_port
     DB_NAME     = "csye6225"
     DB_USER     = "csye6225"
-    DB_PASSWORD = var.db_password
+    DB_PASSWORD = random_password.db_pass.result
 
     AWS_REGION   = var.aws_region
     S3_BUCKET    = aws_s3_bucket.images.bucket
