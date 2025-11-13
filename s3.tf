@@ -1,11 +1,15 @@
-# s3.tf
-# ---------- 1. Generate unique UUID bucket name ----------
+############################################################
+# 1. Generate UUID Bucket Name
+############################################################
 resource "random_uuid" "images" {}
 
-# ---------- 2. Main S3 bucket resource ----------
+############################################################
+# 2. S3 Bucket (Private UUID Bucket)
+############################################################
 resource "aws_s3_bucket" "images" {
-  bucket        = random_uuid.images.result # <- UUID bucket name
-  force_destroy = true                      # <- lets TF delete even if not empty
+  bucket        = random_uuid.images.result
+  force_destroy = true
+
   tags = {
     project     = var.project
     environment = var.environment
@@ -13,7 +17,9 @@ resource "aws_s3_bucket" "images" {
   }
 }
 
-# ---------- Make S3 bucket private (no public access) ----------
+############################################################
+# 3. Make Bucket Completely Private
+############################################################
 resource "aws_s3_bucket_public_access_block" "images" {
   bucket                  = aws_s3_bucket.images.id
   block_public_acls       = true
@@ -22,23 +28,30 @@ resource "aws_s3_bucket_public_access_block" "images" {
   restrict_public_buckets = true
 }
 
-
-# ---------- 3. Enable default AES256 encryption ----------
+############################################################
+# 4. DEFAULT ENCRYPTION — CUSTOM KMS KEY (REQUIRED)
+############################################################
 resource "aws_s3_bucket_server_side_encryption_configuration" "images" {
   bucket = aws_s3_bucket.images.id
+
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.s3_kms_key.arn
     }
   }
 }
 
-# ---------- 4. Lifecycle: move to STANDARD_IA after 30 days ----------
+############################################################
+# 5. Lifecycle Policy
+############################################################
 resource "aws_s3_bucket_lifecycle_configuration" "images" {
   bucket = aws_s3_bucket.images.id
+
   rule {
     id     = "transition-30d-to-standard-ia"
     status = "Enabled"
+
     transition {
       days          = 30
       storage_class = "STANDARD_IA"
@@ -46,9 +59,13 @@ resource "aws_s3_bucket_lifecycle_configuration" "images" {
   }
 }
 
-# ---------- 5. (OPTIONAL but recommended) Versioning ----------
+############################################################
+# 6. Versioning (Recommended)
+############################################################
 resource "aws_s3_bucket_versioning" "images" {
   bucket = aws_s3_bucket.images.id
-  versioning_configuration { status = "Enabled" }
-}
 
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
