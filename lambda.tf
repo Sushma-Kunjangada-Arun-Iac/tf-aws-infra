@@ -1,9 +1,8 @@
 resource "aws_lambda_function" "email_verification_lambda" {
   function_name = "${var.app_name}-email-verification-lambda"
 
-  # Path to lambda.zip inside the serverless repo (one level above tf-aws-infra)
-  filename         = "${path.module}/../serverless/lambda.zip"
-  source_code_hash = filebase64sha256("${path.module}/../serverless/lambda.zip")
+  filename         = "${path.module}/empty_lambda.zip"
+  source_code_hash = filebase64sha256("${path.module}/empty_lambda.zip")
 
   handler = "lambda_handler.lambda_handler"
   runtime = "python3.12"
