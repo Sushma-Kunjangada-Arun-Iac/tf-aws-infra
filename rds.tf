@@ -20,6 +20,10 @@ resource "aws_db_instance" "main" {
   parameter_group_name   = aws_db_parameter_group.main.name
   skip_final_snapshot    = true
 
+  storage_encrypted = true
+  kms_key_id        = aws_kms_key.rds_kms_key.arn
+
+
   tags = {
     Name        = "rds-${var.name_suffix}"
     project     = var.project

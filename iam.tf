@@ -177,6 +177,33 @@ resource "aws_iam_role_policy" "webapp_additional_permissions" {
 }
 
 # ------------------------------------------------------------
+# IAM Policy for EC2 Tag + Instance Describe (needed by CWAgent)
+# ------------------------------------------------------------
+resource "aws_iam_policy" "cwagent_ec2_describe" {
+  name = "cwagent-ec2-describe-${var.environment}-${random_id.suffix.hex}"
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Sid    = "EC2DescribePermissions",
+        Effect = "Allow",
+        Action = [
+          "ec2:DescribeTags",
+          "ec2:DescribeInstances",
+          "ec2:DescribeVolumes"
+        ],
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "cwagent_ec2_describe_attach" {
+  role       = aws_iam_role.webapp.name
+  policy_arn = aws_iam_policy.cwagent_ec2_describe.arn
+}
+
+# ------------------------------------------------------------
 # Random ID for Unique Resource Names
 # ------------------------------------------------------------
 resource "random_id" "suffix" {
