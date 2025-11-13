@@ -34,6 +34,7 @@ resource "aws_launch_template" "webapp_lt" {
     db_engine      = var.db_engine
     db_host        = aws_db_instance.main.address
     db_port        = aws_db_instance.main.port
+    db_password    = random_password.db_pass.result
     db_name        = "csye6225"
     db_user        = "csye6225"
     s3_bucket      = aws_s3_bucket.images.bucket
