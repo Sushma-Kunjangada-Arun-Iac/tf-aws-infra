@@ -7,19 +7,37 @@ on:
 jobs:
   tf-validate:
     runs-on: ubuntu-latest
+
     defaults:
       run:
-        working-directory: .   # <-- set to your TF root (e.g. ".", or "infra/terraform")
+        working-directory: .   # <-- root of your TF code (KEEP THIS)
 
     steps:
+      # ---------------------------------------------------
+      # CHECKOUT
+      # ---------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ---------------------------------------------------
+      # BUILD LAMBDA ZIP (required BEFORE validate)
+      # ---------------------------------------------------
+      - name: Build Lambda Zip
+        working-directory: serverless
+        run: |
+          zip -r lambda.zip lambda_function.py
+
+      # ---------------------------------------------------
+      # SETUP TERRAFORM
+      # ---------------------------------------------------
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.13.3
 
+      # ---------------------------------------------------
+      # CACHE TERRAFORM PLUGINS
+      # ---------------------------------------------------
       - name: Cache .terraform plugins
         uses: actions/cache@v4
         with:
@@ -28,11 +46,20 @@ jobs:
           restore-keys: |
             terraform-${{ runner.os }}-
 
+      # ---------------------------------------------------
+      # TERRAFORM FMT
+      # ---------------------------------------------------
       - name: Terraform fmt (check)
         run: terraform fmt -check -recursive
 
+      # ---------------------------------------------------
+      # TERRAFORM INIT (no backend)
+      # ---------------------------------------------------
       - name: Terraform init (no backend)
         run: terraform init -backend=false -upgrade
 
+      # ---------------------------------------------------
+      # TERRAFORM VALIDATE
+      # ---------------------------------------------------
       - name: Terraform validate
         run: terraform validate -no-color
