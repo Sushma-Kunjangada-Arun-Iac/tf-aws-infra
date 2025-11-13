@@ -19,6 +19,7 @@ resource "aws_launch_template" "webapp_lt" {
   }
 
   user_data = base64encode(templatefile("${path.module}/user_data.sh", {
+    db_engine = var.db_engine
     db_host   = aws_db_instance.main.address
     db_port   = aws_db_instance.main.port
     db_name   = "csye6225"
@@ -27,6 +28,7 @@ resource "aws_launch_template" "webapp_lt" {
     s3_bucket = aws_s3_bucket.images.bucket
     region    = var.aws_region
   }))
+
 
   tag_specifications {
     resource_type = "instance"

@@ -64,9 +64,9 @@ resource "aws_iam_policy" "images_policy" {
   policy = data.aws_iam_policy_document.images_policy_doc.json
 
   tags = {
-    project     = var.project
-    environment = var.environment
-    owner       = var.owner
+    Project     = var.project
+    Environment = var.environment
+    Owner       = var.owner
   }
 }
 
@@ -77,7 +77,7 @@ resource "aws_iam_role_policy_attachment" "webapp_images" {
 }
 
 # ------------------------------------------------------------
-# Attach SSM Core Policy (for Session Manager access)
+# Attach SSM Core Policy (Session Manager access)
 # ------------------------------------------------------------
 resource "aws_iam_role_policy_attachment" "webapp_ssm" {
   role       = aws_iam_role.webapp.name
@@ -85,41 +85,67 @@ resource "aws_iam_role_policy_attachment" "webapp_ssm" {
 }
 
 # ------------------------------------------------------------
-# IAM Policy for CloudWatch Agent
+# AWS Account Context (for fallback ARN use)
 # ------------------------------------------------------------
-resource "aws_iam_policy" "cloudwatch_agent_policy" {
-  name        = "${var.app_name}-cloudwatch-agent-policy-v2"
-  description = "Allows CloudWatch agent to publish metrics and logs for ${var.app_name}"
+data "aws_caller_identity" "current" {}
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "cloudwatch:PutMetricData",
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-          "logs:DescribeLogStreams",
-          "logs:DescribeLogGroups",
-          "logs:PutRetentionPolicy",
-          "logs:PutSubscriptionFilter"
-        ]
-        Resource = "*"
-      }
+# ------------------------------------------------------------
+# IAM Policy for CloudWatch Agent (Logs + Metrics)
+# ------------------------------------------------------------
+data "aws_iam_policy_document" "cloudwatch_agent_policy_doc" {
+  # CloudWatch Logs permissions — supports both created & existing log group
+  statement {
+    sid    = "LogsPermissions"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:DescribeLogStreams",
+      "logs:DescribeLogGroups",
+      "logs:PutLogEvents",
+      "logs:PutRetentionPolicy",
+      "logs:PutSubscriptionFilter"
     ]
-  })
+    resources = [
+      length(aws_cloudwatch_log_group.webapp_logs) > 0 ?
+      aws_cloudwatch_log_group.webapp_logs[0].arn :
+      "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:webapp-logs*"
+    ]
+  }
+
+  # CloudWatch metrics permissions
+  statement {
+    sid       = "MetricsPermissions"
+    effect    = "Allow"
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["CWAgent"]
+    }
+  }
 }
 
-# Attach CloudWatch Agent Policy to EC2 Role
+resource "aws_iam_policy" "cloudwatch_agent_policy" {
+  name        = "${var.app_name}-cloudwatch-agent-policy-${random_id.suffix.hex}"
+  description = "Allows CloudWatch agent to publish metrics and logs for ${var.app_name}"
+  policy      = data.aws_iam_policy_document.cloudwatch_agent_policy_doc.json
+
+  tags = {
+    Project     = var.project
+    Environment = var.environment
+    Owner       = var.owner
+  }
+}
+
 resource "aws_iam_role_policy_attachment" "cloudwatch_agent_attach" {
   role       = aws_iam_role.webapp.name
   policy_arn = aws_iam_policy.cloudwatch_agent_policy.arn
 }
 
 # ------------------------------------------------------------
-# Inline IAM Policy: Auto Scaling, ELB Describe, and CloudWatch Alarms
+# Inline IAM Policy: Auto Scaling, ELB Describe, CloudWatch Alarms
 # ------------------------------------------------------------
 resource "aws_iam_role_policy" "webapp_additional_permissions" {
   name = "webapp-additional-permissions-${var.environment}-${random_id.suffix.hex}"
@@ -151,7 +177,7 @@ resource "aws_iam_role_policy" "webapp_additional_permissions" {
 }
 
 # ------------------------------------------------------------
-# Random ID for Unique Resource Names Across Environments
+# Random ID for Unique Resource Names
 # ------------------------------------------------------------
 resource "random_id" "suffix" {
   byte_length = 3

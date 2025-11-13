@@ -1,99 +1,81 @@
 #!/bin/bash
-set -Eeuo pipefail
-echo "[user_data] Starting user_data execution..." >> /var/log/user-data.log
+set -Eeox pipefail
+exec > >(tee -a /var/log/user-data.log) 2>&1
+echo "[user_data] Starting user_data execution..."
 
-# --- Write /etc/webapp.env ---
-tmpfile=$(mktemp)
-cat >"$tmpfile" <<ENVEOF
-DB_ENGINE=mysql
+# --- 1. Write /etc/webapp.env safely ---
+echo "[user_data] Creating /etc/webapp.env..."
+
+{
+cat <<EOF
+DB_ENGINE=${db_engine}
 DB_HOST=${db_host}
 DB_PORT=${db_port}
 DB_NAME=${db_name}
 DB_USER=${db_user}
-DB_PASSWORD=${db_pass}
-
+DB_PASSWORD=$(printf '%q' "${db_pass}")
 AWS_REGION=${region}
 S3_BUCKET=${s3_bucket}
 S3_PREFIX=users
 MAX_IMAGE_MB=10
 APP_PORT=8080
-ENVEOF
+EOF
+} >/etc/webapp.env
 
-echo "[user_data] Installing /etc/webapp.env..." >> /var/log/user-data.log
-install -o root -g root -m 0640 "$tmpfile" /etc/webapp.env
-rm -f "$tmpfile"
+chmod 640 /etc/webapp.env
+chown root:root /etc/webapp.env
 
-# --- Create log directory for webapp ---
-echo "[user_data] Creating /opt/webapp/logs directory..." >> /var/log/user-data.log
+echo "[user_data] Environment file created successfully."
+
+# --- 2. Prepare log directory ---
+echo "[user_data] Preparing /opt/webapp/logs directory..."
 mkdir -p /opt/webapp/logs
 chown csye6225:csye6225 /opt/webapp/logs
 chmod 775 /opt/webapp/logs
+echo "[user_data] Log directory ready."
 
-# --- CloudWatch Agent Configuration ---
-echo "[user_data] Writing CloudWatch Agent configuration..." >> /var/log/user-data.log
-cat <<'CWEOF' >/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
-{
-  "agent": {
-    "metrics_collection_interval": 60,
-    "run_as_user": "root"
-  },
-  "logs": {
-    "logs_collected": {
-      "files": {
-        "collect_list": [
-          {
-            "file_path": "/opt/webapp/logs/webapp.log",
-            "log_group_name": "webapp-logs",
-            "log_stream_name": "{instance_id}",
-            "timezone": "UTC"
-          }
-        ]
-      }
-    }
-  },
-  "metrics": {
-    "append_dimensions": {
-      "InstanceId": "$${aws:InstanceId}"
-    },
-    "metrics_collected": {
-      "statsd": {
-        "service_address": ":8125",
-        "metrics_collection_interval": 60,
-        "metrics_aggregation_interval": 60
-      },
-      "mem": {
-        "measurement": ["mem_used_percent"],
-        "metrics_collection_interval": 60
-      },
-      "disk": {
-        "measurement": ["used_percent"],
-        "metrics_collection_interval": 60
-      }
-    }
-  }
-}
-CWEOF
-
-# --- Ensure CloudWatch Agent starts every boot ---
-echo "[user_data] Enabling CloudWatch Agent service..." >> /var/log/user-data.log
-systemctl enable amazon-cloudwatch-agent || true
+# --- 3. Restart and validate CloudWatch Agent ---
+echo "[user_data] Restarting CloudWatch Agent..."
 systemctl daemon-reload || true
-systemctl restart amazon-cloudwatch-agent || true
-echo "[user_data] CloudWatch Agent restarted." >> /var/log/user-data.log
+systemctl enable amazon-cloudwatch-agent.service || true
+systemctl restart amazon-cloudwatch-agent.service || true
+sleep 5
+echo "[user_data] Checking CloudWatch Agent status..."
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a status || true
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s || true
 
-# --- Wait for and restart webapp service ---
-for i in {1..10}; do
-  if systemctl list-units --type=service | grep -q webapp.service; then break; fi
-  echo "[user_data] Waiting for webapp.service to register ($i/10)..." >> /var/log/user-data.log
-  sleep 3
-done
+# --- 4. Restart and validate SSM Agent (Snap version) ---
+echo "[user_data] Restarting and validating SSM Agent..."
+systemctl daemon-reload || true
+systemctl enable snap.amazon-ssm-agent.amazon-ssm-agent.service || true
+systemctl restart snap.amazon-ssm-agent.amazon-ssm-agent.service || true
+sleep 5
 
-if systemctl is-enabled webapp.service >/dev/null 2>&1; then
-  echo "[user_data] Reloading and restarting webapp..." >> /var/log/user-data.log
-  systemctl daemon-reload || true
-  systemctl restart webapp || true
+if systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service; then
+  echo "[ok] SSM Agent is active and running."
 else
-  echo "[user_data] webapp.service not enabled; skipping restart." >> /var/log/user-data.log
+  echo "[warn] SSM Agent failed to start!"
 fi
 
-echo "[user_data] Completed successfully." >> /var/log/user-data.log
+# --- 5. Start webapp service ---
+echo "[user_data] Ensuring webapp.service is active..."
+if ! systemctl list-unit-files | grep -q webapp.service; then
+  echo "[warn] webapp.service not found!"
+else
+  systemctl daemon-reexec || true
+  systemctl daemon-reload || true
+  systemctl enable webapp.service || true
+  systemctl restart webapp.service || true
+fi
+
+# --- 6. Verify all services ---
+echo "[user_data] Verifying services..."
+for svc in amazon-cloudwatch-agent snap.amazon-ssm-agent.amazon-ssm-agent webapp; do
+  if systemctl is-active --quiet "$svc"; then
+    echo "[ok] $svc is active."
+  else
+    echo "[warn] $svc failed to start!"
+  fi
+done
+
+echo "[user_data] Completed successfully."

@@ -1,36 +1,46 @@
 # ============================================================
-# CLOUDWATCH LOG GROUP (Create if missing, reuse if exists)
+# CLOUDWATCH LOG GROUP (Terraform-native, safe & idempotent)
 # ============================================================
 
 locals {
-  log_group_name = "webapp-logs"
+  log_group_name = "${var.app_name}-logs"
 }
 
-# Try to detect existing log group via AWS CLI
-data "external" "check_log_group" {
-  program = [
-    "bash", "-c",
-    <<EOT
-      set -e
-      if aws logs describe-log-groups --log-group-name-prefix webapp-logs \
-        --query 'logGroups[?logGroupName==`webapp-logs`]' --output text | grep -q webapp-logs; then
-        echo '{"exists": "true"}'
-      else
-        echo '{"exists": "false"}'
-      fi
-    EOT
-  ]
+# ------------------------------------------------------------
+# Step 1: Try to read existing log group (if any)
+# ------------------------------------------------------------
+data "aws_cloudwatch_log_group" "existing" {
+  name = local.log_group_name
+  # If it doesn't exist, Terraform will just skip gracefully
+  # (no error because we'll use try() below)
 }
 
-# Create only if it doesn't exist
+# ------------------------------------------------------------
+# Step 2: Create log group only if not already found
+# ------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "webapp_logs" {
-  count             = data.external.check_log_group.result.exists ? 0 : 1
+  count             = try(length(data.aws_cloudwatch_log_group.existing.arn), 0) > 0 ? 0 : 1
   name              = local.log_group_name
   retention_in_days = 7
   skip_destroy      = true
 
   tags = {
+    Project     = var.project
     Environment = var.environment
-    Component   = "logging"
+    Owner       = var.owner
   }
+
+  lifecycle {
+    prevent_destroy       = false
+    ignore_changes        = [name]
+    create_before_destroy = true
+  }
+}
+
+# ------------------------------------------------------------
+# Step 3: Output (consistent name for AMI & ASG)
+# ------------------------------------------------------------
+output "cloudwatch_log_group_name" {
+  description = "CloudWatch log group for webapp logs"
+  value       = local.log_group_name
 }
