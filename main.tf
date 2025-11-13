@@ -95,6 +95,8 @@ resource "aws_route_table_association" "public_assoc" {
   route_table_id = aws_route_table.public.id
 }
 
+
+
 # -------------------------------------------------------------------
 # Private Route Table
 # -------------------------------------------------------------------
@@ -115,5 +117,43 @@ resource "aws_route_table_association" "private_assoc" {
   for_each       = aws_subnet.private
   subnet_id      = each.value.id
   route_table_id = aws_route_table.private.id
+}
+
+
+# -------------------------------------------------------------------
+# NAT Gateway for Private Subnets
+# -------------------------------------------------------------------
+
+# Allocate Elastic IP for NAT Gateway
+resource "aws_eip" "nat" {
+  domain = "vpc"
+  tags = {
+    Name        = "nat-eip-${var.name_suffix}"
+    project     = var.project
+    environment = var.environment
+    owner       = var.owner
+  }
+}
+
+# NAT Gateway in the first public subnet
+resource "aws_nat_gateway" "nat_gw" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = values(aws_subnet.public)[0].id
+
+  tags = {
+    Name        = "nat-gw-${var.name_suffix}"
+    project     = var.project
+    environment = var.environment
+    owner       = var.owner
+  }
+
+  depends_on = [aws_internet_gateway.igw]
+}
+
+# Route all outbound traffic from private RT through the NAT Gateway
+resource "aws_route" "private_default_nat" {
+  route_table_id         = aws_route_table.private.id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.nat_gw.id
 }
 
