@@ -1,14 +1,21 @@
-# Email service secret (for SES credentials)
-resource "aws_secretsmanager_secret" "email_service_credentials" {
-  name        = "${var.app_name}-email-service-credentials"
-  description = "Credentials for sending verification emails"
-  kms_key_id  = aws_kms_key.secrets_manager_kms_key.arn
+# ============================================================
+# Secrets Manager — Email Credentials for SES (Lambda)
+# ============================================================
+
+resource "aws_secretsmanager_secret" "email_credentials" {
+  name        = "email-credentials-${var.environment}-v5"
+  description = "Email sender credentials for Lambda"
+  kms_key_id  = aws_kms_key.secrets_kms.arn
+
+  tags = {
+    Environment = var.environment
+    Component   = "email-credentials"
+  }
 }
 
-resource "aws_secretsmanager_secret_version" "email_service_credentials_version" {
-  secret_id = aws_secretsmanager_secret.email_service_credentials.id
+resource "aws_secretsmanager_secret_version" "email_credentials_value" {
+  secret_id = aws_secretsmanager_secret.email_credentials.id
   secret_string = jsonencode({
-    username = "your-smtp-username"
-    password = "your-smtp-password"
+    sender = "info@kunjangada.me"
   })
 }

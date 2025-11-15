@@ -1,23 +1,41 @@
-resource "aws_lambda_function" "email_verification_lambda" {
-  function_name = "${var.app_name}-email-verification-lambda"
+# ============================================================
+# LAMBDA FUNCTION — Email Sender (SNS Triggered)
+# ============================================================
 
-  filename         = "${path.module}/empty_lambda.zip"
-  source_code_hash = filebase64sha256("${path.module}/empty_lambda.zip")
-
-  handler = "lambda_handler.lambda_handler"
-  runtime = "python3.12"
-
-  role = aws_iam_role.lambda_execution_role.arn
-
-  timeout     = 10
-  memory_size = 256
+resource "aws_lambda_function" "email_lambda" {
+  filename      = "${path.module}/lambda/lambda.zip"
+  function_name = "email-lambda-${var.environment}"
+  role          = aws_iam_role.lambda_role.arn
+  handler       = "lambda_function.handler" # MUST match file name
+  runtime       = "python3.12"
+  timeout       = 30
 
   environment {
     variables = {
-      APP_ENV           = var.environment
-      AWS_REGION        = var.aws_region
-      DDB_TABLE         = aws_dynamodb_table.email_verification.name
-      EMAIL_SECRET_NAME = aws_secretsmanager_secret.email_service_credentials.name
+      REGION           = var.aws_region
+      EMAIL_SECRET_ARN = aws_secretsmanager_secret.email_credentials.arn
+      SNS_TOPIC_ARN    = aws_sns_topic.user_signup.arn
+      BASE_URL         = "https://${var.environment}.kunjangada.me"
     }
   }
+
+  tags = {
+    App         = "serverless"
+    Environment = var.environment
+    Component   = "lambda"
+  }
+}
+
+resource "aws_lambda_permission" "allow_sns" {
+  statement_id  = "AllowExecutionFromSNS"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.email_lambda.arn
+  principal     = "sns.amazonaws.com"
+  source_arn    = aws_sns_topic.user_signup.arn
+}
+
+resource "aws_sns_topic_subscription" "lambda_subscription" {
+  topic_arn = aws_sns_topic.user_signup.arn
+  protocol  = "lambda"
+  endpoint  = aws_lambda_function.email_lambda.arn
 }

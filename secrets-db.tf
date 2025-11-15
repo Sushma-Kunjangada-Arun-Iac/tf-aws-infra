@@ -1,14 +1,21 @@
-# Secret to store the database password
-resource "aws_secretsmanager_secret" "db_password_secret" {
-  name        = "${var.app_name}-db-password"
-  description = "Auto-generated database password stored in Secrets Manager"
-  kms_key_id  = aws_kms_key.secrets_manager_kms_key.arn
+#secrets-db.tf
+# ============================================================
+# SECRETS MANAGER — DB PASSWORD
+# ============================================================
+
+resource "aws_secretsmanager_secret" "db_password" {
+  name        = "webapp-db-password-${var.environment}-v5"
+  description = "Database password stored securely for webapp"
+  kms_key_id  = aws_kms_key.secrets_kms.arn
+
+
+  tags = {
+    Environment = var.environment
+    Component   = "database-password"
+  }
 }
 
-# Store the generated DB password into Secrets Manager
-resource "aws_secretsmanager_secret_version" "db_password_secret_value" {
-  secret_id = aws_secretsmanager_secret.db_password_secret.id
-  secret_string = jsonencode({
-    password = random_password.db_pass.result
-  })
+resource "aws_secretsmanager_secret_version" "db_password_value" {
+  secret_id     = aws_secretsmanager_secret.db_password.id
+  secret_string = random_password.db_pass.result
 }
