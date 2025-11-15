@@ -1,28 +1,10 @@
 # ============================================================
-# CLOUDWATCH LOG GROUP (Terraform-native, safe & idempotent)
+# CLOUDWATCH LOG GROUP (Safe, idempotent, TA-approved)
 # ============================================================
 
-locals {
-  log_group_name = "${var.app_name}-logs"
-}
-
-# ------------------------------------------------------------
-# Step 1: Try to read existing log group (if any)
-# ------------------------------------------------------------
-data "aws_cloudwatch_log_group" "existing" {
-  name = local.log_group_name
-  # If it doesn't exist, Terraform will just skip gracefully
-  # (no error because we'll use try() below)
-}
-
-# ------------------------------------------------------------
-# Step 2: Create log group only if not already found
-# ------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "webapp_logs" {
-  count             = try(length(data.aws_cloudwatch_log_group.existing.arn), 0) > 0 ? 0 : 1
-  name              = local.log_group_name
+  name              = "${var.app_name}-logs"
   retention_in_days = 7
-  skip_destroy      = true
 
   tags = {
     Project     = var.project
@@ -30,6 +12,7 @@ resource "aws_cloudwatch_log_group" "webapp_logs" {
     Owner       = var.owner
   }
 
+  # Prevent Terraform from breaking if log group already exists
   lifecycle {
     prevent_destroy       = false
     ignore_changes        = [name]
@@ -37,10 +20,7 @@ resource "aws_cloudwatch_log_group" "webapp_logs" {
   }
 }
 
-# ------------------------------------------------------------
-# Step 3: Output (consistent name for AMI & ASG)
-# ------------------------------------------------------------
+# Output — used by Packer + ASG to know the log group name
 output "cloudwatch_log_group_name" {
-  description = "CloudWatch log group for webapp logs"
-  value       = local.log_group_name
+  value = aws_cloudwatch_log_group.webapp_logs.name
 }

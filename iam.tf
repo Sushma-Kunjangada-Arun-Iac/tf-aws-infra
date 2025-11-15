@@ -70,7 +70,6 @@ resource "aws_iam_policy" "images_policy" {
   }
 }
 
-# Attach S3 Policy to EC2 Role
 resource "aws_iam_role_policy_attachment" "webapp_images" {
   role       = aws_iam_role.webapp.name
   policy_arn = aws_iam_policy.images_policy.arn
@@ -85,7 +84,7 @@ resource "aws_iam_role_policy_attachment" "webapp_ssm" {
 }
 
 # ------------------------------------------------------------
-# AWS Account Context (for fallback ARN use)
+# AWS Account Context
 # ------------------------------------------------------------
 data "aws_caller_identity" "current" {}
 
@@ -93,7 +92,8 @@ data "aws_caller_identity" "current" {}
 # IAM Policy for CloudWatch Agent (Logs + Metrics)
 # ------------------------------------------------------------
 data "aws_iam_policy_document" "cloudwatch_agent_policy_doc" {
-  # CloudWatch Logs permissions — supports both created & existing log group
+
+  # CloudWatch logs
   statement {
     sid    = "LogsPermissions"
     effect = "Allow"
@@ -106,14 +106,10 @@ data "aws_iam_policy_document" "cloudwatch_agent_policy_doc" {
       "logs:PutRetentionPolicy",
       "logs:PutSubscriptionFilter"
     ]
-    resources = [
-      length(aws_cloudwatch_log_group.webapp_logs) > 0 ?
-      aws_cloudwatch_log_group.webapp_logs[0].arn :
-      "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:webapp-logs*"
-    ]
+    resources = ["arn:aws:logs:*:*:*"]
   }
 
-  # CloudWatch metrics permissions
+  # CloudWatch metrics
   statement {
     sid       = "MetricsPermissions"
     effect    = "Allow"
@@ -145,31 +141,31 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_agent_attach" {
 }
 
 # ------------------------------------------------------------
-# Inline IAM Policy: Auto Scaling, ELB Describe, CloudWatch Alarms
+# Auto Scaling + ELB Describe + CloudWatch Alarms
 # ------------------------------------------------------------
 resource "aws_iam_role_policy" "webapp_additional_permissions" {
   name = "webapp-additional-permissions-${var.environment}-${random_id.suffix.hex}"
   role = aws_iam_role.webapp.name
 
   policy = jsonencode({
-    Version = "2012-10-17"
+    Version = "2012-10-17",
     Statement = [
       {
-        Sid    = "AllowDescribeForASGAndELB"
-        Effect = "Allow"
+        Sid    = "AllowDescribeForASGAndELB",
+        Effect = "Allow",
         Action = [
           "autoscaling:Describe*",
           "elasticloadbalancing:Describe*"
-        ]
+        ],
         Resource = "*"
       },
       {
-        Sid    = "AllowCloudWatchAlarmManagement"
-        Effect = "Allow"
+        Sid    = "AllowCloudWatchAlarmManagement",
+        Effect = "Allow",
         Action = [
           "cloudwatch:PutMetricAlarm",
           "cloudwatch:DeleteAlarms"
-        ]
+        ],
         Resource = "*"
       }
     ]
@@ -177,10 +173,11 @@ resource "aws_iam_role_policy" "webapp_additional_permissions" {
 }
 
 # ------------------------------------------------------------
-# IAM Policy for EC2 Tag + Instance Describe (needed by CWAgent)
+# EC2 Describe Permissions (needed by CloudWatch Agent)
 # ------------------------------------------------------------
 resource "aws_iam_policy" "cwagent_ec2_describe" {
   name = "cwagent-ec2-describe-${var.environment}-${random_id.suffix.hex}"
+
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [
@@ -204,7 +201,55 @@ resource "aws_iam_role_policy_attachment" "cwagent_ec2_describe_attach" {
 }
 
 # ------------------------------------------------------------
-# Random ID for Unique Resource Names
+# Secrets Manager (Read DB Password)
+# ------------------------------------------------------------
+resource "aws_iam_policy" "secretsmanager_read" {
+  name        = "secretsmanager-read-${var.environment}"
+  description = "Allow EC2 instance to read DB password from Secrets Manager"
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect   = "Allow",
+        Action   = ["secretsmanager:GetSecretValue"],
+        Resource = aws_secretsmanager_secret.db_password.arn
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "attach_secretsmanager_read" {
+  role       = aws_iam_role.webapp.name
+  policy_arn = aws_iam_policy.secretsmanager_read.arn
+}
+
+# ------------------------------------------------------------
+# SNS Publish Policy
+# ------------------------------------------------------------
+resource "aws_iam_policy" "sns_publish" {
+  name        = "sns-publish-${var.environment}"
+  description = "Allow EC2 to publish messages to SNS signup topic"
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect   = "Allow",
+        Action   = ["sns:Publish"],
+        Resource = aws_sns_topic.user_signup.arn
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "attach_sns_publish" {
+  role       = aws_iam_role.webapp.name
+  policy_arn = aws_iam_policy.sns_publish.arn
+}
+
+# ------------------------------------------------------------
+# Random Suffix
 # ------------------------------------------------------------
 resource "random_id" "suffix" {
   byte_length = 3

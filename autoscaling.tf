@@ -18,33 +18,17 @@ resource "aws_launch_template" "webapp_lt" {
     security_groups             = [aws_security_group.app_sg.id]
   }
 
-  # ---------------- Root EBS Volume Encryption ----------------
-  block_device_mappings {
-    device_name = "/dev/sda1"
-
-    ebs {
-      volume_size = 20
-      volume_type = "gp3"
-      encrypted   = true
-      kms_key_id  = aws_kms_key.ec2_kms_key.arn
-    }
-  }
-
   user_data = base64encode(templatefile("${path.module}/user_data.sh", {
-    db_engine      = var.db_engine
-    db_host        = aws_db_instance.main.address
-    db_port        = aws_db_instance.main.port
-    db_password    = random_password.db_pass.result
-    db_name        = "csye6225"
-    db_user        = "csye6225"
-    s3_bucket      = aws_s3_bucket.images.bucket
-    region         = var.aws_region
-    app_name       = var.app_name
-    sns_topic_arn  = aws_sns_topic.user_verification.arn
-    ddb_table_name = aws_dynamodb_table.email_verification.name
+    db_engine     = var.db_engine
+    db_host       = aws_db_instance.main.address
+    db_port       = aws_db_instance.main.port
+    db_name       = "csye6225"
+    db_user       = "csye6225"
+    s3_bucket     = aws_s3_bucket.images.bucket
+    region        = var.aws_region
+    secret_arn    = aws_secretsmanager_secret.db_password.arn
+    sns_topic_arn = aws_sns_topic.user_signup.arn
   }))
-
-
 
   tag_specifications {
     resource_type = "instance"
