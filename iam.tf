@@ -204,7 +204,7 @@ resource "aws_iam_role_policy_attachment" "cwagent_ec2_describe_attach" {
 # Secrets Manager (Read DB Password)
 # ------------------------------------------------------------
 resource "aws_iam_policy" "secretsmanager_read" {
-  name        = "secretsmanager-read-${var.environment}"
+  name        = "secretsmanager-read-${var.environment}-${var.name_suffix}"
   description = "Allow EC2 instance to read DB password from Secrets Manager"
 
   policy = jsonencode({
@@ -228,7 +228,7 @@ resource "aws_iam_role_policy_attachment" "attach_secretsmanager_read" {
 # SNS Publish Policy
 # ------------------------------------------------------------
 resource "aws_iam_policy" "sns_publish" {
-  name        = "sns-publish-${var.environment}"
+  name        = "sns-publish-${var.environment}-${var.name_suffix}"
   description = "Allow EC2 to publish messages to SNS signup topic"
 
   policy = jsonencode({

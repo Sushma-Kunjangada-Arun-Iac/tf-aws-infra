@@ -3,7 +3,7 @@
 # ============================================================
 
 resource "aws_cloudwatch_log_group" "webapp_logs" {
-  name              = "${var.app_name}-logs"
+  name              = "webapp-logs-${var.environment}-${var.name_suffix}"
   retention_in_days = 7
 
   tags = {

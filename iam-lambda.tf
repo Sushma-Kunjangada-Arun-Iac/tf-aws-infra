@@ -14,7 +14,7 @@ data "aws_iam_policy_document" "lambda_trust" {
 }
 
 resource "aws_iam_role" "lambda_role" {
-  name               = "lambda-role-${var.environment}"
+  name               = "lambda-role-${var.environment}-${var.name_suffix}"
   assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
 
   tags = {
@@ -43,7 +43,7 @@ resource "aws_iam_role_policy" "lambda_logs_policy" {
 }
 
 resource "aws_iam_policy" "lambda_secretsmanager_read" {
-  name = "lambda-secretsmanager-read-${var.environment}"
+  name = "lambda-secretsmanager-read-${var.environment}-${var.name_suffix}"
 
   policy = jsonencode({
     Version = "2012-10-17",
@@ -61,7 +61,7 @@ resource "aws_iam_role_policy_attachment" "attach_lambda_secretsmanager_read" {
 }
 
 resource "aws_iam_policy" "lambda_ses_send" {
-  name = "lambda-ses-send-${var.environment}"
+  name = "lambda-ses-send-${var.environment}-${var.name_suffix}"
 
   policy = jsonencode({
     Version = "2012-10-17",
