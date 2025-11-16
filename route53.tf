@@ -3,7 +3,7 @@
 # ============================================================
 
 data "aws_route53_zone" "subdomain" {
-  name         = "${var.environment}.kunjangada.me."
+  name = "${var.environment}.kunjangada.me"
   private_zone = false
 }
 

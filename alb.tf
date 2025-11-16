@@ -22,7 +22,7 @@ resource "aws_lb" "webapp" {
 
 # ---------------- Target Group ----------------
 resource "aws_lb_target_group" "webapp_tg" {
-  name        = "webapp-tg-${var.environment}"
+  name        = "webapp-tg-${var.environment}-${var.name_suffix}"
   port        = var.app_port
   protocol    = "HTTP"
   vpc_id      = aws_vpc.csye6225.id
@@ -39,7 +39,7 @@ resource "aws_lb_target_group" "webapp_tg" {
   }
 
   tags = {
-    Name        = "webapp-tg-${var.environment}"
+    Name        = "webapp-tg-${var.environment}-${var.name_suffix}"
     Environment = var.environment
     Component   = "target-group"
   }
