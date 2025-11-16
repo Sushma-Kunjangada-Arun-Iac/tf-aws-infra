@@ -42,7 +42,6 @@ APP_PORT=8080
 SNS_TOPIC_ARN=${sns_topic_arn}
 EOF
 
-
 chmod 640 /etc/webapp.env
 chown root:root /etc/webapp.env
 echo "[user_data] Environment file created."
@@ -75,14 +74,18 @@ systemctl restart snap.amazon-ssm-agent.amazon-ssm-agent.service || true
 sleep 5
 
 ###############################################
-# 6. Start webapp service
+# 6. Start webapp service (FIXED ORDER)
 ###############################################
 echo "[user_data] Ensuring webapp.service is active..."
+
+# FIRST: reload systemd so it reads /etc/webapp.env
+systemctl daemon-reexec || true
+systemctl daemon-reload || true
+
 if ! systemctl list-unit-files | grep -q webapp.service; then
   echo "[warn] webapp.service not found."
 else
-  systemctl daemon-reexec || true
-  systemctl daemon-reload || true
+  # enable + start service using the updated environment file
   systemctl enable webapp.service || true
   systemctl restart webapp.service || true
 fi

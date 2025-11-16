@@ -4,7 +4,7 @@
 # ============================================================
 
 resource "aws_secretsmanager_secret" "db_password" {
-  name        = "webapp-db-password-${var.environment}-v5"
+  name        = "webapp-db-password-${var.environment}-v7"
   description = "Database password stored securely for webapp"
   kms_key_id  = aws_kms_key.secrets_kms.arn
 
