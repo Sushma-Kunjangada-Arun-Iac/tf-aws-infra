@@ -3,7 +3,7 @@
 # ============================================================
 
 resource "aws_secretsmanager_secret" "email_credentials" {
-  name        = "email-credentials-${var.environment}-v5"
+  name        = "email-credentials-${var.environment}-v7"
   description = "Email sender credentials for Lambda"
   kms_key_id  = aws_kms_key.secrets_kms.arn
 

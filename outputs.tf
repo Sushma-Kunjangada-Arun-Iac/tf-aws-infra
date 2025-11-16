@@ -83,3 +83,14 @@ output "secrets_kms_key_id" {
 output "sns_topic_arn" {
   value = aws_sns_topic.user_signup.arn
 }
+
+# ---------------- Launch Template & ASG ----------------
+output "launch_template_id" {
+  description = "Launch Template ID for CI/CD workflows"
+  value       = aws_launch_template.webapp_lt.id
+}
+
+output "asg_name" {
+  description = "Auto Scaling Group name"
+  value       = aws_autoscaling_group.webapp_asg.name
+}
